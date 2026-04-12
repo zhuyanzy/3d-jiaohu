@@ -5,11 +5,14 @@
       :geometries="geometries"
       :animation-speed="animationSpeed"
       :layout-mode="layoutMode"
+      :selected-object="selectedObject"
+      :selected-object-data="selectedObjectData"
       @toggle-geometry="toggleGeometry"
       @update-speed="updateSpeed"
       @change-layout="changeLayout"
       @export-json="exportJSON"
       @export-png="exportPNG"
+      @update-material="updateMaterial"
     />
   </div>
 </template>
@@ -42,6 +45,12 @@ let starField: THREE.Points;
 let groundMirror: THREE.Mesh;
 let group: THREE.Group;
 let selectedObject: THREE.Mesh | null = null;
+const selectedObjectData = reactive({
+  name: '',
+  color: '#ffffff',
+  metalness: 0.5,
+  roughness: 0.5
+});
 const initScene = () => {
  if (!containerRef.value)
  return;
@@ -293,9 +302,38 @@ const onMouseClick = (event: MouseEvent) => {
  if (intersects.length > 0) {
  selectedObject = intersects[0].object as THREE.Mesh;
  (selectedObject.material as THREE.MeshStandardMaterial).emissive.setHex(0x333333);
+ // 更新选中物体的材质数据
+ updateSelectedObjectData();
  }
  else {
  selectedObject = null;
+ selectedObjectData.name = '';
+ }
+};
+
+const updateSelectedObjectData = () => {
+ if (!selectedObject) return;
+ const material = selectedObject.material as THREE.MeshStandardMaterial;
+ selectedObjectData.name = selectedObject.name;
+ selectedObjectData.color = '#' + material.color.getHexString();
+ selectedObjectData.metalness = material.metalness;
+ selectedObjectData.roughness = material.roughness;
+};
+
+const updateMaterial = (data: { color?: string; metalness?: number; roughness?: number }) => {
+ if (!selectedObject) return;
+ const material = selectedObject.material as THREE.MeshStandardMaterial;
+ if (data.color !== undefined) {
+ material.color.set(data.color);
+ selectedObjectData.color = data.color;
+ }
+ if (data.metalness !== undefined) {
+ material.metalness = data.metalness;
+ selectedObjectData.metalness = data.metalness;
+ }
+ if (data.roughness !== undefined) {
+ material.roughness = data.roughness;
+ selectedObjectData.roughness = data.roughness;
  }
 };
 const toggleGeometry = (type: string) => {
