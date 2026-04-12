@@ -5,11 +5,13 @@
       :geometries="geometries"
       :animation-speed="animationSpeed"
       :layout-mode="layoutMode"
+      :selected-object="selectedObjectInfo"
       @toggle-geometry="toggleGeometry"
       @update-speed="updateSpeed"
       @change-layout="changeLayout"
       @export-json="exportJSON"
       @export-png="exportPNG"
+      @update-material="updateMaterial"
     />
   </div>
 </template>
@@ -42,6 +44,13 @@ let starField: THREE.Points;
 let groundMirror: THREE.Mesh;
 let group: THREE.Group;
 let selectedObject: THREE.Mesh | null = null;
+const selectedObjectInfo = reactive({
+  name: '',
+  color: '#ffffff',
+  metalness: 0.5,
+  roughness: 0.5,
+  selected: false
+});
 const initScene = () => {
  if (!containerRef.value)
  return;
@@ -293,9 +302,21 @@ const onMouseClick = (event: MouseEvent) => {
  if (intersects.length > 0) {
  selectedObject = intersects[0].object as THREE.Mesh;
  (selectedObject.material as THREE.MeshStandardMaterial).emissive.setHex(0x333333);
+ const material = selectedObject.material as THREE.MeshStandardMaterial;
+ const color = '#' + material.color.getHexString();
+ selectedObjectInfo.name = selectedObject.name;
+ selectedObjectInfo.color = color;
+ selectedObjectInfo.metalness = material.metalness;
+ selectedObjectInfo.roughness = material.roughness;
+ selectedObjectInfo.selected = true;
  }
  else {
  selectedObject = null;
+ selectedObjectInfo.name = '';
+ selectedObjectInfo.color = '#ffffff';
+ selectedObjectInfo.metalness = 0.5;
+ selectedObjectInfo.roughness = 0.5;
+ selectedObjectInfo.selected = false;
  }
 };
 const toggleGeometry = (type: string) => {
@@ -311,6 +332,25 @@ const updateSpeed = (speed: number) => {
 const changeLayout = (mode: string) => {
  layoutMode.value = mode;
  applyLayout(mode);
+};
+const updateMaterial = (property: 'color' | 'metalness' | 'roughness', value: string | number) => {
+ if (!selectedObject)
+ return;
+ const material = selectedObject.material as THREE.MeshStandardMaterial;
+ switch (property) {
+ case 'color':
+ material.color.set(value as string);
+ selectedObjectInfo.color = value as string;
+ break;
+ case 'metalness':
+ material.metalness = value as number;
+ selectedObjectInfo.metalness = value as number;
+ break;
+ case 'roughness':
+ material.roughness = value as number;
+ selectedObjectInfo.roughness = value as number;
+ break;
+ }
 };
 const exportJSON = () => {
  const config = {

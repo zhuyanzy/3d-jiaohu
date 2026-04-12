@@ -25,6 +25,72 @@
     </div>
 
     <div class="panel-section">
+      <h3>🎨 材质属性</h3>
+      <div v-if="!selectedObject.selected" class="material-placeholder">
+        <p class="placeholder-text">👆 点击3D场景中的几何体以编辑材质</p>
+      </div>
+      <div v-else class="material-controls">
+        <div class="selected-info">
+          <span class="selected-icon">{{ getGeometryIcon(selectedObject.name) }}</span>
+          <span class="selected-name">{{ getGeometryDisplayName(selectedObject.name) }}</span>
+        </div>
+        
+        <div class="material-item">
+          <label class="material-label">基础颜色</label>
+          <div class="color-picker-wrapper">
+            <input 
+              type="color" 
+              :value="selectedObject.color"
+              @input="updateColor"
+              class="color-picker"
+            />
+            <span class="color-value">{{ selectedObject.color }}</span>
+          </div>
+        </div>
+        
+        <div class="material-item">
+          <div class="slider-header">
+            <span class="material-label">金属度</span>
+            <span class="slider-value">{{ selectedObject.metalness.toFixed(2) }}</span>
+          </div>
+          <input 
+            type="range" 
+            min="0" 
+            max="1" 
+            step="0.01" 
+            :value="selectedObject.metalness"
+            @input="updateMetalness"
+            class="material-slider metalness"
+          />
+          <div class="slider-labels">
+            <span>非金属</span>
+            <span>全金属</span>
+          </div>
+        </div>
+        
+        <div class="material-item">
+          <div class="slider-header">
+            <span class="material-label">粗糙度</span>
+            <span class="slider-value">{{ selectedObject.roughness.toFixed(2) }}</span>
+          </div>
+          <input 
+            type="range" 
+            min="0" 
+            max="1" 
+            step="0.01" 
+            :value="selectedObject.roughness"
+            @input="updateRoughness"
+            class="material-slider roughness"
+          />
+          <div class="slider-labels">
+            <span>光滑</span>
+            <span>磨砂</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
       <h3>⚡ 动画控制</h3>
       <div class="slider-control">
         <div class="slider-header">
@@ -101,6 +167,13 @@ const props = defineProps<{
   };
   animationSpeed: number;
   layoutMode: string;
+  selectedObject: {
+    name: string;
+    color: string;
+    metalness: number;
+    roughness: number;
+    selected: boolean;
+  };
 }>();
 
 const emit = defineEmits<{
@@ -109,6 +182,7 @@ const emit = defineEmits<{
   changeLayout: [mode: string];
   exportJSON: [];
   exportPNG: [];
+  updateMaterial: [property: 'color' | 'metalness' | 'roughness', value: string | number];
 }>();
 
 const layoutModes = computed(() => [
@@ -154,6 +228,30 @@ const exportJSON = () => {
 
 const exportPNG = () => {
   emit('exportPNG');
+};
+
+const getGeometryDisplayName = (key: string) => {
+  const names: Record<string, string> = {
+    cube: '立方体',
+    sphere: '球体',
+    torusKnot: '环面结'
+  };
+  return names[key] || key;
+};
+
+const updateColor = (event: Event) => {
+  const value = (event.target as HTMLInputElement).value;
+  emit('updateMaterial', 'color', value);
+};
+
+const updateMetalness = (event: Event) => {
+  const value = parseFloat((event.target as HTMLInputElement).value);
+  emit('updateMaterial', 'metalness', value);
+};
+
+const updateRoughness = (event: Event) => {
+  const value = parseFloat((event.target as HTMLInputElement).value);
+  emit('updateMaterial', 'roughness', value);
 };
 </script>
 
@@ -454,5 +552,145 @@ const exportPNG = () => {
 
 .tips li:last-child {
   margin-bottom: 0;
+}
+
+.material-placeholder {
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.placeholder-text {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.material-controls {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.selected-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(79, 195, 247, 0.15));
+  border-radius: 8px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.selected-icon {
+  font-size: 24px;
+}
+
+.selected-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.material-item {
+  margin-bottom: 16px;
+}
+
+.material-item:last-child {
+  margin-bottom: 0;
+}
+
+.material-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.color-picker-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.color-picker {
+  width: 50px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  padding: 0;
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.color-picker::-webkit-color-swatch {
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.color-value {
+  font-size: 13px;
+  font-family: 'Courier New', monospace;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.material-slider {
+  width: 100%;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+  outline: none;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.material-slider.metalness::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, #ffd700, #ff8c00);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 215, 0, 0.4);
+  transition: transform 0.2s ease;
+}
+
+.material-slider.roughness::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, #a8a8a8, #6b6b6b);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(128, 128, 128, 0.4);
+  transition: transform 0.2s ease;
+}
+
+.material-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.4);
 }
 </style>
