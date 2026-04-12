@@ -64,6 +64,75 @@
       </div>
     </div>
 
+    <div class="panel-section material-panel" :class="{ disabled: !hasSelection }">
+      <h3>🎨 材质属性控制</h3>
+      <div v-if="hasSelection" class="material-content">
+        <div class="selected-info">
+          <span class="selected-label">已选中：</span>
+          <span class="selected-name">{{ selectedMaterial.name }}</span>
+        </div>
+        
+        <div class="color-control">
+          <div class="control-label">
+            <span>基础颜色</span>
+            <span class="color-value">{{ selectedMaterial.color }}</span>
+          </div>
+          <div class="color-picker-wrapper">
+            <input 
+              type="color" 
+              :value="selectedMaterial.color"
+              @input="updateMaterialColor($event)"
+              class="color-picker"
+            />
+            <div class="color-preview" :style="{ backgroundColor: selectedMaterial.color }"></div>
+          </div>
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span class="slider-label">金属度</span>
+            <span class="slider-value">{{ selectedMaterial.metalness.toFixed(2) }}</span>
+          </div>
+          <input 
+            type="range" 
+            min="0" 
+            max="1" 
+            step="0.01" 
+            :value="selectedMaterial.metalness"
+            @input="updateMaterialMetalness($event)"
+            class="speed-slider"
+          />
+          <div class="slider-marks">
+            <span>非金属</span>
+            <span>金属</span>
+          </div>
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span class="slider-label">粗糙度</span>
+            <span class="slider-value">{{ selectedMaterial.roughness.toFixed(2) }}</span>
+          </div>
+          <input 
+            type="range" 
+            min="0" 
+            max="1" 
+            step="0.01" 
+            :value="selectedMaterial.roughness"
+            @input="updateMaterialRoughness($event)"
+            class="speed-slider"
+          />
+          <div class="slider-marks">
+            <span>光滑</span>
+            <span>磨砂</span>
+          </div>
+        </div>
+      </div>
+      <div v-else class="no-selection">
+        <p>👆 请点击 3D 视图中的几何体来选中并编辑其材质属性</p>
+      </div>
+    </div>
+
     <div class="panel-section">
       <h3>💾 导出功能</h3>
       <div class="export-buttons">
@@ -101,6 +170,13 @@ const props = defineProps<{
   };
   animationSpeed: number;
   layoutMode: string;
+  selectedMaterial: {
+    name: string;
+    color: string;
+    metalness: number;
+    roughness: number;
+  };
+  hasSelection: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -109,6 +185,9 @@ const emit = defineEmits<{
   changeLayout: [mode: string];
   exportJSON: [];
   exportPNG: [];
+  updateMaterialColor: [color: string];
+  updateMaterialMetalness: [metalness: number];
+  updateMaterialRoughness: [roughness: number];
 }>();
 
 const layoutModes = computed(() => [
@@ -154,6 +233,21 @@ const exportJSON = () => {
 
 const exportPNG = () => {
   emit('exportPNG');
+};
+
+const updateMaterialColor = (event: Event) => {
+  const color = (event.target as HTMLInputElement).value;
+  emit('updateMaterialColor', color);
+};
+
+const updateMaterialMetalness = (event: Event) => {
+  const value = parseFloat((event.target as HTMLInputElement).value);
+  emit('updateMaterialMetalness', value);
+};
+
+const updateMaterialRoughness = (event: Event) => {
+  const value = parseFloat((event.target as HTMLInputElement).value);
+  emit('updateMaterialRoughness', value);
 };
 </script>
 
@@ -454,5 +548,120 @@ const exportPNG = () => {
 
 .tips li:last-child {
   margin-bottom: 0;
+}
+
+.material-panel {
+  transition: all 0.3s ease;
+}
+
+.material-panel.disabled {
+  opacity: 0.6;
+}
+
+.material-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.selected-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(79, 195, 247, 0.15));
+  border-radius: 8px;
+  border: 1px solid rgba(79, 195, 247, 0.3);
+}
+
+.selected-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.selected-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4fc3f7;
+}
+
+.color-control {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.control-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.control-label span:first-child {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.color-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f7931e;
+  background: rgba(247, 147, 30, 0.1);
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.color-picker-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.color-picker {
+  width: 100%;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-picker::-webkit-color-swatch {
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.color-picker::-moz-color-swatch {
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.color-preview {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.no-selection {
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+
+.no-selection p {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.6;
 }
 </style>
