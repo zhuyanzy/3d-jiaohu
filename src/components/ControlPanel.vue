@@ -65,6 +65,18 @@
     </div>
 
     <div class="panel-section">
+      <h3>💡 光影环境</h3>
+      <button 
+        class="lighting-toggle-btn"
+        :class="{ active: showLightingPanel }"
+        @click="toggleLightingPanel"
+      >
+        <span class="btn-icon">{{ showLightingPanel ? '🔆' : '🔅' }}</span>
+        <span class="btn-text">{{ showLightingPanel ? '关闭光影面板' : '打开光影面板' }}</span>
+      </button>
+    </div>
+
+    <div class="panel-section">
       <h3>💾 导出功能</h3>
       <div class="export-buttons">
         <button class="export-btn json" @click="exportJSON">
@@ -101,6 +113,7 @@ const props = defineProps<{
   };
   animationSpeed: number;
   layoutMode: string;
+  showLightingPanel: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -109,6 +122,7 @@ const emit = defineEmits<{
   changeLayout: [mode: string];
   exportJSON: [];
   exportPNG: [];
+  toggleLightingPanel: [];
 }>();
 
 const layoutModes = computed(() => [
@@ -154,6 +168,10 @@ const exportJSON = () => {
 
 const exportPNG = () => {
   emit('exportPNG');
+};
+
+const toggleLightingPanel = () => {
+  emit('toggleLightingPanel');
 };
 </script>
 
@@ -394,6 +412,39 @@ const exportPNG = () => {
 .layout-btn .btn-text {
   font-size: 11px;
   font-weight: 500;
+}
+
+.lighting-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(255, 107, 53, 0.15));
+  border: 1px solid rgba(255, 217, 61, 0.3);
+  border-radius: 10px;
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.lighting-toggle-btn:hover {
+  background: linear-gradient(135deg, rgba(255, 217, 61, 0.25), rgba(255, 107, 53, 0.25));
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(255, 217, 61, 0.2);
+}
+
+.lighting-toggle-btn.active {
+  background: linear-gradient(135deg, rgba(255, 217, 61, 0.3), rgba(255, 107, 53, 0.3));
+  border-color: rgba(255, 217, 61, 0.6);
+  box-shadow: 0 0 25px rgba(255, 217, 61, 0.3);
+}
+
+.lighting-toggle-btn .btn-icon {
+  font-size: 20px;
 }
 
 .export-buttons {
