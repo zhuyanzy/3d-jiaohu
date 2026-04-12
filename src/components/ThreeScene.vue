@@ -5,11 +5,16 @@
       :geometries="geometries"
       :animation-speed="animationSpeed"
       :layout-mode="layoutMode"
+      :selected-material="selectedMaterial"
+      :has-selection="selectedObject !== null"
       @toggle-geometry="toggleGeometry"
       @update-speed="updateSpeed"
       @change-layout="changeLayout"
       @export-json="exportJSON"
       @export-png="exportPNG"
+      @update-material-color="updateMaterialColor"
+      @update-material-metalness="updateMaterialMetalness"
+      @update-material-roughness="updateMaterialRoughness"
     />
   </div>
 </template>
@@ -41,7 +46,13 @@ let particleSystem: THREE.Points;
 let starField: THREE.Points;
 let groundMirror: THREE.Mesh;
 let group: THREE.Group;
-let selectedObject: THREE.Mesh | null = null;
+const selectedObject = ref<THREE.Mesh | null>(null);
+const selectedMaterial = reactive({
+ name: '',
+ color: '#ffffff',
+ metalness: 0.5,
+ roughness: 0.5
+});
 const initScene = () => {
  if (!containerRef.value)
  return;
@@ -287,15 +298,24 @@ const onMouseClick = (event: MouseEvent) => {
  const meshes = [geometries.cube.object, geometries.sphere.object, geometries.torusKnot.object].filter(Boolean) as THREE.Mesh[];
  const intersects = raycaster.intersectObjects(meshes);
  // 清除之前的选中效果
- if (selectedObject) {
- (selectedObject.material as THREE.MeshStandardMaterial).emissive.setHex(0x000000);
+ if (selectedObject.value) {
+ (selectedObject.value.material as THREE.MeshStandardMaterial).emissive.setHex(0x000000);
  }
  if (intersects.length > 0) {
- selectedObject = intersects[0].object as THREE.Mesh;
- (selectedObject.material as THREE.MeshStandardMaterial).emissive.setHex(0x333333);
+ selectedObject.value = intersects[0].object as THREE.Mesh;
+ (selectedObject.value.material as THREE.MeshStandardMaterial).emissive.setHex(0x333333);
+ const material = selectedObject.value.material as THREE.MeshStandardMaterial;
+ selectedMaterial.name = getGeometryName(selectedObject.value.name);
+ selectedMaterial.color = '#' + material.color.getHexString();
+ selectedMaterial.metalness = material.metalness;
+ selectedMaterial.roughness = material.roughness;
  }
  else {
- selectedObject = null;
+ selectedObject.value = null;
+ selectedMaterial.name = '';
+ selectedMaterial.color = '#ffffff';
+ selectedMaterial.metalness = 0.5;
+ selectedMaterial.roughness = 0.5;
  }
 };
 const toggleGeometry = (type: string) => {
@@ -337,6 +357,35 @@ const exportPNG = () => {
  a.href = dataURL;
  a.download = 'scene-screenshot.png';
  a.click();
+};
+const getGeometryName = (key: string) => {
+ const names: Record<string, string> = {
+ cube: '立方体',
+ sphere: '球体',
+ torusKnot: '环面结'
+ };
+ return names[key] || key;
+};
+const updateMaterialColor = (color: string) => {
+ if (!selectedObject.value)
+ return;
+ const material = selectedObject.value.material as THREE.MeshStandardMaterial;
+ material.color.set(color);
+ selectedMaterial.color = color;
+};
+const updateMaterialMetalness = (metalness: number) => {
+ if (!selectedObject.value)
+ return;
+ const material = selectedObject.value.material as THREE.MeshStandardMaterial;
+ material.metalness = metalness;
+ selectedMaterial.metalness = metalness;
+};
+const updateMaterialRoughness = (roughness: number) => {
+ if (!selectedObject.value)
+ return;
+ const material = selectedObject.value.material as THREE.MeshStandardMaterial;
+ material.roughness = roughness;
+ selectedMaterial.roughness = roughness;
 };
 const animateScene = () => {
  animationId = requestAnimationFrame(animateScene);
